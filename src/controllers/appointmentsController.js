@@ -84,14 +84,37 @@ async function createAppointment(req, res, next) {
       });
     }
 
+    // Find existing patient by phone number, or create a new one
+    let patientResult = await client.query(
+      "SELECT * FROM patients WHERE phone_number = $1",
+      [patient_phone]
+    );
+
+    let patient;
+    if (patientResult.rows.length > 0) {
+      patient = patientResult.rows[0];
+      if (patient.name !== patient_name) {
+        const updated = await client.query(
+          "UPDATE patients SET name = $1 WHERE id = $2 RETURNING *",
+          [patient_name, patient.id]
+        );
+        patient = updated.rows[0];
+      }
+    } else {
+      const newPatient = await client.query(
+        "INSERT INTO patients (name, phone_number) VALUES ($1, $2) RETURNING *",
+        [patient_name, patient_phone]
+      );
+      patient = newPatient.rows[0];
+    }
+
     const result = await client.query(
       `INSERT INTO appointments
-         (patient_name, patient_phone, doctor_id, hospital_id, appointment_date, appointment_time, fee)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+         (patient_id, doctor_id, hospital_id, appointment_date, appointment_time, fee)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
       [
-        patient_name,
-        patient_phone,
+        patient.id,
         doctor_id,
         doctor.hospital_id,
         appointment_date,
@@ -105,7 +128,7 @@ async function createAppointment(req, res, next) {
     res.status(201).json({
       success: true,
       message: "Appointment booked successfully.",
-      data: result.rows[0]
+      data: { ...result.rows[0], patient_name: patient.name, patient_phone: patient.phone_number }
     });
   } catch (err) {
     await client.query("ROLLBACK");
