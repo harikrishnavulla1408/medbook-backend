@@ -53,10 +53,10 @@ async function searchDoctors(req, res, next) {
          h.phone_number AS hospital_phone
        FROM doctors d
        JOIN hospitals h ON d.hospital_id = h.id
-       WHERE LOWER(h.location) = LOWER($1)
-         AND LOWER(d.specialty) = LOWER($2)
+      WHERE LOWER(h.location) = LOWER($1)
+         AND LOWER(d.specialty) LIKE LOWER($2)
        ORDER BY d.doctor_name ASC`,
-      [location, specialty]
+      [location, `%${specialty}%`]
     );
 
     res.json({

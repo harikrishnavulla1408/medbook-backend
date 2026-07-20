@@ -8,6 +8,8 @@ const hospitalAuthRoutes = require("./routes/hospitalAuth");
 const patientAuthRoutes = require("./routes/patientAuth");
 const doctorsRoutes = require("./routes/doctors");
 const appointmentsRoutes = require("./routes/appointments");
+const ownerRoutes = require("./routes/owner");
+const hospitalsRoutes = require("./routes/hospitals");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -55,6 +57,8 @@ app.use("/api/hospital", hospitalAuthRoutes);
 app.use("/api/patient", patientAuthRoutes);
 app.use("/api/doctors", doctorsRoutes);
 app.use("/api/appointments", appointmentsRoutes);
+app.use("/api/owner", ownerRoutes);
+app.use("/api/hospitals", hospitalsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -16,24 +16,18 @@ function getDayName(dateStr) {
 }
 
 async function createAppointment(req, res, next) {
-  const { patient_id, doctor_id, appointment_date, appointment_time } = req.body;
+  const {
+    patient_name,
+    patient_phone,
+    doctor_id,
+    appointment_date,
+    appointment_time
+  } = req.body;
 
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
-
-    const patientResult = await client.query(
-      "SELECT id FROM patients WHERE id = $1",
-      [patient_id]
-    );
-    if (patientResult.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({
-        success: false,
-        message: "Patient not found."
-      });
-    }
 
     const doctorResult = await client.query(
       "SELECT * FROM doctors WHERE id = $1",
@@ -82,11 +76,12 @@ async function createAppointment(req, res, next) {
 
     const result = await client.query(
       `INSERT INTO appointments
-         (patient_id, doctor_id, hospital_id, appointment_date, appointment_time, fee)
-       VALUES ($1, $2, $3, $4, $5, $6)
+         (patient_name, patient_phone, doctor_id, hospital_id, appointment_date, appointment_time, fee)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
       [
-        patient_id,
+        patient_name,
+        patient_phone,
         doctor_id,
         doctor.hospital_id,
         appointment_date,
@@ -110,47 +105,6 @@ async function createAppointment(req, res, next) {
   }
 }
 
-async function getPatientAppointments(req, res, next) {
-  const { patientId } = req.params;
-
-  try {
-    const patientCheck = await pool.query(
-      "SELECT id, name FROM patients WHERE id = $1",
-      [patientId]
-    );
-    if (patientCheck.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Patient not found."
-      });
-    }
-
-    const result = await pool.query(
-      `SELECT
-         a.*,
-         d.doctor_name,
-         d.specialty,
-         h.hospital_name,
-         h.location
-       FROM appointments a
-       JOIN doctors d ON a.doctor_id = d.id
-       JOIN hospitals h ON a.hospital_id = h.id
-       WHERE a.patient_id = $1
-       ORDER BY a.appointment_date DESC, a.appointment_time ASC`,
-      [patientId]
-    );
-
-    res.json({
-      success: true,
-      patient: patientCheck.rows[0],
-      count: result.rows.length,
-      data: result.rows
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
 async function getHospitalAppointments(req, res, next) {
   const { hospitalId } = req.params;
 
@@ -170,13 +124,9 @@ async function getHospitalAppointments(req, res, next) {
       `SELECT
          a.*,
          d.doctor_name,
-         d.specialty,
-         p.name AS patient_name,
-         p.phone_number AS patient_phone,
-         p.email AS patient_email
+         d.specialty
        FROM appointments a
        JOIN doctors d ON a.doctor_id = d.id
-       JOIN patients p ON a.patient_id = p.id
        WHERE a.hospital_id = $1
        ORDER BY a.appointment_date DESC, a.appointment_time ASC`,
       [hospitalId]
@@ -233,7 +183,6 @@ async function updateStatus(req, res, next) {
 
 module.exports = {
   createAppointment,
-  getPatientAppointments,
   getHospitalAppointments,
   updateStatus
 };

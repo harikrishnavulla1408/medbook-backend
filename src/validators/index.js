@@ -1,5 +1,4 @@
 const { body, param, query } = require("express-validator");
-
 const VALID_DAYS = [
   "Monday",
   "Tuesday",
@@ -9,9 +8,7 @@ const VALID_DAYS = [
   "Saturday",
   "Sunday"
 ];
-
 const VALID_STATUSES = ["confirmed", "completed", "cancelled"];
-
 const hospitalSignupRules = [
   body("hospital_name").trim().notEmpty().withMessage("Hospital name is required."),
   body("email").trim().isEmail().withMessage("A valid email is required."),
@@ -24,32 +21,24 @@ const hospitalSignupRules = [
     .withMessage("A valid phone number is required."),
   body("location").trim().notEmpty().withMessage("Location (city) is required.")
 ];
-
 const hospitalLoginRules = [
   body("email").trim().isEmail().withMessage("A valid email is required."),
   body("password").notEmpty().withMessage("Password is required.")
 ];
-
 const patientSignupRules = [
-  body("name").trim().notEmpty().withMessage("Patient name is required."),
+  body("name").trim().notEmpty().withMessage("Name is required."),
   body("phone_number")
     .trim()
     .matches(/^[\d+\-\s()]{7,20}$/)
     .withMessage("A valid phone number is required."),
-  body("email")
-    .optional({ values: "falsy" })
-    .trim()
-    .isEmail()
-    .withMessage("Email must be valid if provided.")
+  body("email").optional({ checkFalsy: true }).trim().isEmail().withMessage("A valid email is required.")
 ];
-
 const patientLoginRules = [
   body("phone_number")
     .trim()
     .matches(/^[\d+\-\s()]{7,20}$/)
     .withMessage("A valid phone number is required.")
 ];
-
 const createDoctorRules = [
   body("doctor_name").trim().notEmpty().withMessage("Doctor name is required."),
   body("specialty").trim().notEmpty().withMessage("Specialty is required."),
@@ -70,18 +59,19 @@ const createDoctorRules = [
     .notEmpty()
     .withMessage("Time slots cannot be empty.")
 ];
-
 const searchDoctorsRules = [
   query("location").trim().notEmpty().withMessage("Location query param is required."),
   query("specialty").trim().notEmpty().withMessage("Specialty query param is required.")
 ];
-
 const hospitalIdParamRules = [
   param("hospitalId").isInt({ min: 1 }).withMessage("Invalid hospital ID.")
 ];
-
 const createAppointmentRules = [
-  body("patient_id").isInt({ min: 1 }).withMessage("Valid patient_id is required."),
+  body("patient_name").trim().notEmpty().withMessage("Patient name is required."),
+  body("patient_phone")
+    .trim()
+    .matches(/^[\d+\-\s()]{7,20}$/)
+    .withMessage("A valid phone number is required."),
   body("doctor_id").isInt({ min: 1 }).withMessage("Valid doctor_id is required."),
   body("appointment_date")
     .isISO8601({ strict: true, strictSeparator: true })
@@ -91,31 +81,23 @@ const createAppointmentRules = [
     .notEmpty()
     .withMessage("appointment_time is required.")
 ];
-
-const patientIdParamRules = [
-  param("patientId").isInt({ min: 1 }).withMessage("Invalid patient ID.")
-];
-
 const appointmentIdParamRules = [
   param("id").isInt({ min: 1 }).withMessage("Invalid appointment ID.")
 ];
-
 const updateStatusRules = [
   body("status")
     .isIn(VALID_STATUSES)
     .withMessage(`Status must be one of: ${VALID_STATUSES.join(", ")}`)
 ];
-
 module.exports = {
   hospitalSignupRules,
   hospitalLoginRules,
-  patientSignupRules,
-  patientLoginRules,
   createDoctorRules,
   searchDoctorsRules,
   hospitalIdParamRules,
   createAppointmentRules,
-  patientIdParamRules,
   appointmentIdParamRules,
-  updateStatusRules
+  updateStatusRules,
+  patientSignupRules,
+  patientLoginRules
 };
