@@ -15,6 +15,16 @@ function getDayName(dateStr) {
   return DAY_NAMES[date.getDay()];
 }
 
+// Normalizes any day format ("Mon", "monday", "WED", "Wednesday") to a 3-letter lowercase code
+function normalizeDay(day) {
+  return String(day).trim().slice(0, 3).toLowerCase();
+}
+
+function isDoctorAvailableOnDay(availableDays, dayName) {
+  const target = normalizeDay(dayName);
+  return (availableDays || []).some((d) => normalizeDay(d) === target);
+}
+
 async function createAppointment(req, res, next) {
   const {
     patient_name,
@@ -44,7 +54,7 @@ async function createAppointment(req, res, next) {
     const doctor = doctorResult.rows[0];
     const dayName = getDayName(appointment_date);
 
-    if (!doctor.available_days.includes(dayName)) {
+    if (!isDoctorAvailableOnDay(doctor.available_days, dayName)) {
       await client.query("ROLLBACK");
       return res.status(400).json({
         success: false,
